@@ -34,6 +34,9 @@ input,select{font:16px Inter,sans-serif;min-height:46px;padding:8px 12px;border-
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chip{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.seg{display:flex;gap:8px;margin:22px 0 0;flex-wrap:wrap}.seg .chip{font-size:15px}.seg small{margin-left:6px;opacity:.7;font-weight:500}
+@media(max-width:640px){.seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.seg .chip{flex:none}}
+.ph .pb{position:absolute;right:12px;bottom:12px;background:var(--accent);color:var(--accent-ink);font:700 12px Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:5px 10px;border-radius:8px}
 .bar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px;gap:10px}
 .bar strong{font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;padding-bottom:40px}
@@ -84,7 +87,8 @@ dialog::backdrop{background:rgba(10,14,12,.72)}
   <a class="wa" id="waTop" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>WhatsApp 019-470 0895</a>
 </div></header>
 <main class="wrap">
-  <div class="tools">
+  <div class="chips seg" id="pas" aria-label="Rumah baru atau subsale"></div>
+  <div class="tools" style="margin-top:12px">
     <label class="q">Cari<input id="q" type="search" placeholder="Taman, kawasan atau kod (cth: Kamunting, IPH-013)"></label>
     <label>Kawasan<select id="fkw"><option value="">Semua kawasan</option></select></label>
     <label>Jenis<select id="fjn"><option value="">Semua jenis</option></select></label>
@@ -114,7 +118,7 @@ const rmS = v => v ? 'RM' + (v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '
 const rmF = v => v ? 'RM' + v.toLocaleString('en-US') : 'Hubungi untuk harga';
 const waLink = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const BANDS = [['Semua harga', 0, 1e12], ['Bawah RM200k', 0, 2e5], ['RM200k–300k', 2e5, 3e5], ['RM300k–450k', 3e5, 4.5e5], ['RM450k ke atas', 4.5e5, 1e12]];
-let D = [], band = 0;
+let D = [], band = 0, ps = '';
 $('waTop').href = $('waFab').href = waLink('Salam, saya berminat nak tahu tentang rumah yang dijual.');
 
 const thumb = d => { if (!d.th) return ''; const [f, c, r, C, R] = d.th; return `background-image:url('${esc(f)}');background-size:${C * 100}% ${R * 100}%;background-position:${C > 1 ? c / (C - 1) * 100 : 0}% ${R > 1 ? r / (R - 1) * 100 : 0}%`; };
@@ -126,12 +130,14 @@ const specs = d => [d.bl && d.bl + ' bilik', d.ba && d.ba + ' bilik air', d.tn, 
 function render() {
   const q = $('q').value.trim().toLowerCase(), kw = $('fkw').value, jn = $('fjn').value, bl = +$('fbl').value, so = $('sort').value, [, lo, hi] = BANDS[band];
   $('price').innerHTML = BANDS.map((b, i) => `<button type="button" class="chip" data-i="${i}" aria-pressed="${i === band}">${b[0]}</button>`).join('');
-  const L = D.filter(d => (!kw || d.kw === kw) && (!jn || d.jn === jn) && (!bl || +d.bl >= bl) && (band === 0 || (d.hg >= lo && d.hg < hi)) &&
+  const pc = { Projek: 0, Subsale: 0 }; D.forEach(d => pc[d.ps === 'Projek' ? 'Projek' : 'Subsale']++);
+  $('pas').innerHTML = [['', 'Semua', D.length], ['Projek', '🏗️ Projek baru', pc.Projek], ['Subsale', '🏠 Subsale', pc.Subsale]].map(([k, n, c]) => `<button type="button" class="chip" data-ps="${k}" aria-pressed="${ps === k}">${n}<small>${c}</small></button>`).join('');
+  const L = D.filter(d => (!ps || (d.ps === 'Projek') === (ps === 'Projek')) && (!kw || d.kw === kw) && (!jn || d.jn === jn) && (!bl || +d.bl >= bl) && (band === 0 || (d.hg >= lo && d.hg < hi)) &&
     (!q || [d.tm, d.tj, d.kw, d.kod, d.jn, d.lot].join(' ').toLowerCase().includes(q)));
   if (so === 'lo') L.sort((a, b) => (a.hg || 9e9) - (b.hg || 9e9)); else if (so === 'hi') L.sort((a, b) => (b.hg || 0) - (a.hg || 0)); else L.sort((a, b) => a.n - b.n);
   $('count').textContent = `${L.length} rumah & tanah`;
   $('grid').innerHTML = L.length ? L.map(d => `<button type="button" class="card" data-n="${d.n}" aria-label="Lihat ${esc(d.tm)}">
-    <div class="ph" style="${thumb(d)}"><span class="pr">${esc(rmS(d.hg))}</span></div>
+    <div class="ph" style="${thumb(d)}"><span class="pr">${esc(rmS(d.hg))}</span>${d.ps === 'Projek' ? '<span class="pb">Projek baru</span>' : ''}</div>
     <div class="bd"><h2>${esc(d.tm)}</h2><div class="meta">${esc([kind(d), d.lot, d.kw].filter(Boolean).join(' · '))}</div>
     <div class="specs">${specs(d).map(s => `<span>${esc(s)}</span>`).join('')}</div></div></button>`).join('') : '<p class="empty">Tiada rumah sepadan. Cuba tukar carian atau penapis.</p>';
 }
@@ -142,7 +148,7 @@ function open(n) {
   $('dRef').textContent = 'Rujukan ' + d.kod;
   $('gal').innerHTML = d.r.map((_, i) => `<div class="gi" style="${tile(d, i)}" role="img" aria-label="Gambar ${i + 1} daripada ${d.r.length}"><span>${i + 1}/${d.r.length}</span></div>`).join('');
   const li = a => a && a.length ? '<ul>' + a.map(s => `<li>${esc(s)}</li>`).join('') + '</ul>' : '';
-  const kv = [['Jenis', kind(d)], ['Lot', d.lot], ['Kawasan', d.kw + ', ' + d.ng], ['Bilik tidur', d.bl], ['Bilik air', d.ba], ['Saiz tanah', d.tn], ['Pegangan', d.pg], ['Status', d.bm === 'Bumi' ? 'Lot Bumi' : d.bm ? 'Bumi & bukan Bumi' : '']].filter(x => x[1]);
+  const kv = [['Pasaran', d.ps === 'Projek' ? 'Projek baru' : 'Subsale'], ['Jenis', kind(d)], ['Lot', d.lot], ['Kawasan', d.kw + ', ' + d.ng], ['Bilik tidur', d.bl], ['Bilik air', d.ba], ['Saiz tanah', d.tn], ['Pegangan', d.pg], ['Status', d.bm === 'Bumi' ? 'Lot Bumi' : d.bm ? 'Bumi & bukan Bumi' : '']].filter(x => x[1]);
   $('info').innerHTML = `<h2 id="dName">${esc(d.tm)}</h2><div class="meta">${esc(d.tj)}</div><div class="price">${esc(rmF(d.hg))}</div>
     <dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${d.desc ? `<h3>Penerangan</h3><p>${esc(d.desc)}</p>` : ''}
@@ -165,6 +171,7 @@ $('dlg').addEventListener('close', () => history.replaceState(null, '', location
 $('side').addEventListener('click', async e => { if (e.target.id !== 'share') return; const u = location.href.split('#')[0] + '#r-' + cur.kod;
   try { await navigator.clipboard.writeText(u); $('shMsg').textContent = 'Pautan disalin ✓'; } catch (err) { $('shMsg').textContent = u; } });
 $('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) open(+c.dataset.n); });
+$('pas').addEventListener('click', e => { const b = e.target.closest('button[data-ps]'); if (b) { ps = b.dataset.ps; render(); } });
 $('price').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { band = +b.dataset.i; render(); } });
 ['q', 'fkw', 'fjn', 'fbl', 'sort'].forEach(id => $(id).addEventListener('input', render));
 fetch('rumah.json').then(r => r.json()).then(j => {
