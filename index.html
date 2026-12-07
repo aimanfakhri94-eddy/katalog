@@ -174,7 +174,7 @@ $('grid').addEventListener('click', e => { const c = e.target.closest('.card'); 
 $('pas').addEventListener('click', e => { const b = e.target.closest('button[data-ps]'); if (b) { ps = b.dataset.ps; render(); } });
 $('price').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { band = +b.dataset.i; render(); } });
 ['q', 'fkw', 'fjn', 'fbl', 'sort'].forEach(id => $(id).addEventListener('input', render));
-fetch('rumah.json').then(r => r.json()).then(j => {
+fetch('rumah.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
   D = j.rows;
   const cnt = k => { const m = {}; D.forEach(d => m[d[k]] = (m[d[k]] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   $('fkw').innerHTML += cnt('kw').map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
