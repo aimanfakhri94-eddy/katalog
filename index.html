@@ -72,9 +72,20 @@ h1:focus,h2:focus{outline:none}
 .bajet span{font-size:15px;line-height:20px;color:var(--mut)}
 .bajet [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .bajet [aria-pressed=true] span{color:inherit;opacity:.75}
-.kaw button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border-bottom:1px solid var(--line);font-size:19px;font-weight:500;text-align:left}
-.kaw span:first-child{flex:1}.kaw span+span{font-size:17px;font-weight:400;color:var(--mut)}
-.kaw .i{width:17px;height:17px;stroke-width:2;color:var(--mut)}
+body[data-v=utama]{overflow-anchor:none}
+.kb{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border-bottom:1px solid var(--line);font-size:19px;font-weight:500;text-align:left}
+.kb span{flex:1}.kb small{display:block;margin-top:1px;font-size:14px;line-height:19px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb em{font-style:normal;font-size:17px;font-weight:400;color:var(--mut)}
+.kb .i{width:17px;height:17px;stroke-width:2;color:var(--mut);transition:transform .2s}
+.kb[aria-expanded=true] .i{transform:rotate(180deg)}
+.kn{margin:10px 0 14px;padding:4px 16px;border-radius:20px;background:var(--pan)}
+.kn .kb{min-height:60px;padding:9px 0;font-size:17px;line-height:23px}.kn .kb em{font-size:16px}
+.kn>:last-child,.kn>.kb[aria-expanded=true]{border-bottom:0}
+.kn .kb.sm{min-height:52px;color:var(--go)}
+.kk{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 16px;border-bottom:1px solid var(--line)}
+.kk .chip{background:var(--btn)}.kk em{font-style:normal;font-weight:400;opacity:.75}
+.kb[aria-expanded=true] small{display:none}
+@media(prefers-reduced-motion:reduce){.kb .i{transition:none}}
 .tanya{margin-top:36px;padding:28px 22px 22px;border-radius:26px;background:var(--pan)}
 .tanya h2{font-size:24px;line-height:29px}.tanya p{margin:6px 0 20px;color:var(--mut)}
 .tanya .pill{width:100%}
@@ -176,6 +187,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .tisi{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 20px 24px;display:grid;gap:26px;align-content:start}
 .tisi h3{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.01em;margin-bottom:11px}
 .bg{display:flex;flex-wrap:wrap;gap:8px}
+.tisi h4{margin:18px 0 9px;font-size:15px;line-height:20px;font-weight:500;color:var(--mut)}
 .seg{display:flex;padding:3px;border-radius:13px;background:var(--pan)}
 .seg button{flex:1;min-height:44px;padding:0 4px;border-radius:10px;font-size:15px;font-weight:500}
 .seg [aria-pressed=true]{background:var(--on);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.16)}
@@ -302,7 +314,7 @@ body[data-v=rumah] #rumah{display:block}
     <div class="jalur" id="baru"></div>
   </section>
   <section class="sek w utama bj"><h2>Pilih ikut bajet</h2><div class="bajet" id="bajet"></div></section>
-  <section class="sek w utama fon"><h2>Pilih ikut kawasan</h2><div class="kaw" id="kaw" style="margin-top:6px"></div><button type="button" class="lk" id="kawSemua" aria-expanded="false" style="min-height:56px"></button></section>
+  <section class="sek w utama fon"><h2>Pilih ikut kawasan</h2><div id="kaw" style="margin-top:6px"></div></section>
 
   <section class="sen w">
     <div class="kep" style="flex-wrap:wrap;gap:0 16px"><h2 id="bil" tabindex="-1" aria-live="polite"></h2>
@@ -348,7 +360,7 @@ const namaBajet = i => BAJET[i][0] === 'Bawah' ? 'Bawah RM200k' : i === 3 ? 'RM4
 const JENIS = { 'Flat / Apartment': 'Flat & apartment', 'Rumah (lain)': 'Rumah lain', 'Tanah + Rumah': 'Tanah dan rumah' };
 const jenis = k => JENIS[k] || k;
 const KOSONG = { q: '', b: -1, kw: '', jn: '', bl: 0, ps: '' };
-let D = [], F = { ...KOSONG }, KW = [], JN = [], susun = 'baru', semuaKw = false, tSemuaKw = false;
+let D = [], F = { ...KOSONG }, KW = [], JN = [], susun = 'baru';
 const sewa = d => d.ur === 'Sewa';
 const angka = v => 'RM' + Number(v).toLocaleString('en-US');
 const harga = d => !d.hg ? 'Tanya harga' : sewa(d) ? angka(d.hg) + ' sebulan' : (d.hb ? 'Dari ' : '') + angka(d.hg);
@@ -359,9 +371,19 @@ const sebut = L => L.length && L.every(tanah) ? 'tanah' : L.some(tanah) ? 'rumah
 const teksCari = d => d.cari ??= [d.nm, d.tm, d.tj, d.kw, d.ng, d.kod, d.jd, jenis(d.jn), d.lot, sewa(d) ? 'sewa' : ''].join(' ').toLowerCase();
 function tapisan(f) {
   const kata = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return D.filter(d => (f.b < 0 || (!sewa(d) && d.hg && d.hg >= BAJET[f.b][2] && d.hg < BAJET[f.b][3])) && (!f.kw || d.kw === f.kw) && (!f.jn || d.jn === f.jn) &&
+  return D.filter(d => (f.b < 0 || (!sewa(d) && d.hg && d.hg >= BAJET[f.b][2] && d.hg < BAJET[f.b][3])) && (!f.kw || d.tp === f.kw || d.tp.startsWith(f.kw + '/')) && (!f.jn || d.jn === f.jn) &&
     (!f.bl || +d.bl >= f.bl) && (!f.ps || (d.ps === 'Projek') === (f.ps === 'Projek')) && kata.every(k => teksCari(d).includes(k)));
 }
+// tempat: 'Negeri/Daerah/Kawasan'. F.kw boleh jadi mana-mana peringkat.
+const bhg = k => k.split('/');
+const nama = k => bhg(k).pop().replace(/^WP /, '');
+const namaTempat = k => bhg(k).length === 2 && nama(k) !== 'Lain-lain' ? 'Daerah ' + nama(k) : nama(k) === 'Lain-lain' ? 'Lain-lain, ' + nama(bhg(k)[0]) : nama(k);
+function anak(k) { // tempat satu peringkat di bawah k: paling banyak dahulu, Lain-lain di hujung
+  const s = k ? bhg(k).length + 1 : 1, m = new Map(), akhir = x => s > 1 && nama(x) === 'Lain-lain';
+  D.forEach(d => { if (!k || d.tp.startsWith(k + '/')) { const t = bhg(d.tp).slice(0, s).join('/'); m.set(t, (m.get(t) || 0) + 1); } });
+  return [...m].sort((a, b) => akhir(a[0]) - akhir(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+const hujung = k => { while (bhg(k).length < 3) { const L = anak(k); if (L.length !== 1) break; k = L[0][0]; } return k; }; // satu pilihan sahaja: terus ke situ
 const kiraan = k => { const m = new Map(); D.forEach(d => m.set(d[k], (m.get(d[k]) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
 
 // ---------- gambar ----------
@@ -387,34 +409,40 @@ const pilih = (el, nama, L, v) => { el.innerHTML = `<option value="">${nama}</op
 function binaUtama() {
   $('jumlah').textContent = `${D.length} rumah dan tanah, kebanyakannya di Perak dan utara.`;
   $('baru').innerHTML = D.filter(d => !sewa(d)).slice(0, 8).map(kad).join(''); muat($('baru'));
-  $('kawSemua').textContent = semuaKw ? 'Tunjuk 5 kawasan sahaja' : `Semua ${KW.length} kawasan`; $('kawSemua').setAttribute('aria-expanded', semuaKw);
-  $('kaw').innerHTML = (semuaKw ? KW : KW.slice(0, 5)).map(([k, n]) => `<button type="button" data-kw="${esc(k)}"><span>${esc(k)}</span><span>${n}</span>${ic('right')}</button>`).join('');
+  const em = n => `<em>${n}<span class="sr"> pilihan</span></em>`;
+  const baris = (k, n, kecil, id, isi) => { const h = hujung(k), t = `<span>${esc(nama(k))}${kecil && kecil !== nama(k) ? `<small>${esc(kecil)}</small>` : ''}</span>${em(n)}`;
+    return bhg(h).length === 3 ? `<button type="button" class="kb" data-kw="${esc(h)}">${t}${ic('right')}</button>` : `<button type="button" class="kb" aria-expanded="false" aria-controls="${id}">${t}${ic('down')}</button>${isi(id)}`; };
+  $('kaw').innerHTML = anak('').map(([ng, n], i) => baris(ng, n, '', 'kn' + i, id => `<div class="kn" id="${id}" role="group" aria-label="Daerah di ${esc(nama(ng))}" hidden><button type="button" class="kb sm" data-kw="${esc(ng)}"><span>Semua di ${esc(nama(ng))}</span>${em(n)}${ic('right')}</button>` +
+    anak(ng).map(([dr, m], j) => baris(dr, m, anak(dr).map(([k]) => nama(k)).join(', '), `kk${i}-${j}`, id => `<div class="kk" id="${id}" role="group" aria-label="Kawasan di daerah ${esc(nama(dr))}" hidden><button type="button" class="chip" data-kw="${esc(dr)}">Semua ${em(m)}</button>` +
+      anak(dr).map(([k, x]) => `<button type="button" class="chip" data-kw="${esc(k)}">${esc(nama(k))} ${em(x)}</button>`).join('') + '</div>')).join('') + '</div>')).join('');
 }
 function binaSenarai() {
   const L = tapisan(F), H = d => sewa(d) || !d.hg ? null : d.hg;
   if (susun === 'lo') L.sort((a, b) => (H(a) ?? 1e12) - (H(b) ?? 1e12)); else if (susun === 'hi') L.sort((a, b) => (H(b) ?? -1) - (H(a) ?? -1));
   const ada = Object.keys(KOSONG).some(k => F[k] !== KOSONG[k]);
   $('bil').textContent = !ada && !telefon.matches ? 'Semua rumah' : `${L.length} ${sebut(L)}`;
-  $('aktif').innerHTML = [F.kw && ['kw', F.kw], F.b >= 0 && ['b', namaBajet(F.b)], F.jn && ['jn', jenis(F.jn)], F.bl && ['bl', F.bl + ' bilik ke atas'], F.ps && ['ps', F.ps === 'Projek' ? 'Projek baru' : 'Subsale']].filter(Boolean).map(([a, t]) => chip(a, '', t, false, true)).join('');
+  $('aktif').innerHTML = [F.kw && ['kw', namaTempat(F.kw)], F.b >= 0 && ['b', namaBajet(F.b)], F.jn && ['jn', jenis(F.jn)], F.bl && ['bl', F.bl + ' bilik ke atas'], F.ps && ['ps', F.ps === 'Projek' ? 'Projek baru' : 'Subsale']].filter(Boolean).map(([a, t]) => chip(a, '', t, false, true)).join('');
   $('aktif').hidden = !$('aktif').innerHTML;
   $('grid').innerHTML = L.length ? L.map(kad).join('') : `<div class="tiada"><h3>Tiada rumah yang sepadan</h3><p>Cuba buang satu tapisan, atau tanya terus. Mungkin ada yang belum disenaraikan.</p><button type="button" class="pill dk" data-kosong>Kosongkan tapisan</button></div>`;
   muat($('grid'));
   $('bajet').innerHTML = BAJET.map((b, i) => `<button type="button" data-b="${i}" aria-pressed="${F.b === i}"><b>${b[0]}<br> ${b[1]}</b><span>${tapisan({ ...F, b: i }).length} pilihan</span></button>`).join('');
-  pilih($('fKw'), 'Kawasan', KW.map(([k, n]) => [k, `${k} (${n})`]), F.kw); pilih($('fJn'), 'Jenis', JN.map(([k, n]) => [k, `${jenis(k)} (${n})`]), F.jn);
+  pilih($('fKw'), 'Kawasan', [...(F.kw && bhg(F.kw).length < 3 ? [[F.kw, namaTempat(F.kw)]] : []), ...KW.map(([k, n]) => [k, `${nama(k) === 'Lain-lain' ? namaTempat(k) : nama(k)} (${n})`])], F.kw); pilih($('fJn'), 'Jenis', JN.map(([k, n]) => [k, `${jenis(k)} (${n})`]), F.jn);
   pilih($('fBl'), 'Bilik tidur', [[2, '2 ke atas'], [3, '3 ke atas'], [4, '4 ke atas']], F.bl); pilih($('fPs'), 'Projek / subsale', [['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps);
   if ($('q').value !== F.q) $('q').value = F.q; $('qx').hidden = !F.q;
   if ($('tapis').open) binaTapis();
 }
 function binaTapis() {
   const seg = (a, L, v) => `<div class="seg">${L.map(([k, t]) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${String(v) === String(k)}">${t}</button>`).join('')}</div>`;
-  const kwL = tSemuaKw ? KW : KW.filter(([k], i) => i < 4 || k === F.kw), fokus = document.activeElement?.dataset;
+  const fokus = document.activeElement?.dataset, teks = document.activeElement?.textContent, [ng, dr] = F.kw ? bhg(F.kw) : [];
+  const dalam = k => F.kw === k || F.kw.startsWith(k + '/');
+  const lapis = (t, k, semua) => k !== '' && anak(k).length < 2 ? '' : `${t ? `<h4>${esc(t)}</h4>` : ''}<div class="bg">${chip('kw', k, semua, F.kw === k)}${anak(k).map(([x]) => chip('kw', hujung(x), nama(x), dalam(x))).join('')}</div>`;
   const g = (t, x) => `<section role="group" aria-label="${t}"><h3>${t}</h3>${x}</section>`;
   $('tIsi').innerHTML = g('Harga', `<div class="bg">${chip('b', -1, 'Semua', F.b < 0)}${BAJET.map((_, i) => chip('b', i, namaBajet(i), F.b === i)).join('')}</div>`) +
-    g('Kawasan', `<div class="bg">${chip('kw', '', 'Semua', !F.kw)}${kwL.map(([k]) => chip('kw', k, k, F.kw === k)).join('')}${tSemuaKw || KW.length <= kwL.length ? '' : `<button type="button" class="chip" data-lagi>Lagi ${KW.length - kwL.length} kawasan</button>`}</div>`) +
+    g('Kawasan', lapis('', '', 'Semua') + (ng ? lapis('Daerah di ' + nama(ng), ng, 'Semua daerah') : '') + (dr ? lapis('Kawasan di ' + nama(dr), ng + '/' + dr, 'Semua kawasan') : '')) +
     g('Jenis', `<div class="bg">${chip('jn', '', 'Semua', !F.jn)}${JN.map(([k]) => chip('jn', k, jenis(k), F.jn === k)).join('')}</div>`) +
     g('Bilik tidur', seg('bl', [[0, 'Semua'], [2, '2+'], [3, '3+'], [4, '4+']], F.bl)) + g('Projek baru atau subsale', seg('ps', [['', 'Semua'], ['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps));
   const L = tapisan(F), s = sebut(L); $('tTunjuk').textContent = L.length ? `Tunjuk ${L.length} ${s.includes(' ') ? 'pilihan' : s}` : 'Tiada yang sepadan';
-  if (fokus?.a) [...$('tIsi').querySelectorAll('[data-a]')].find(e => e.dataset.a === fokus.a && e.dataset.v === fokus.v)?.focus({ preventScroll: true });
+  if (fokus?.a) [...$('tIsi').querySelectorAll('[data-a]')].find(e => e.dataset.a === fokus.a && e.dataset.v === fokus.v && e.textContent === teks)?.focus({ preventScroll: true });
 }
 const tukar = o => { F = { ...F, ...o }; binaSenarai(); };
 const nilai = (a, v) => ({ [a]: a === 'b' || a === 'bl' ? Number(v) : v });
@@ -493,14 +521,21 @@ $('semua').onclick = () => { tukar(KOSONG); keSenarai(); };
 document.querySelector('.nav').onclick = e => { const b = e.target.closest('button'); if (b) $('baru').scrollBy({ left: b.dataset.g * 332, behavior: gerak() }); };
 $('baru').addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); $('baru').scrollBy({ left: k * 332, behavior: gerak() }); } });
 $('bajet').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.b; tukar(telefon.matches ? { ...KOSONG, b: i } : { b: F.b === i ? -1 : i }); keSenarai(); $('bajet').children[i].focus({ preventScroll: true }); };
-$('kaw').onclick = e => { const b = e.target.closest('button'); if (b) { tukar({ ...KOSONG, kw: b.dataset.kw }); keSenarai(); } };
-$('kawSemua').onclick = () => { semuaKw = !semuaKw; binaUtama(); };
+$('kaw').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.kw) { tukar({ ...KOSONG, kw: b.dataset.kw }); return keSenarai(); }
+  // buka atau tutup; hanya satu terbuka pada setiap peringkat, dan baris yang ditekan tidak melompat
+  const y = b.getBoundingClientRect().top, on = b.getAttribute('aria-expanded') !== 'true';
+  for (const x of b.parentNode.children) if (x.matches('[aria-expanded]')) { x.setAttribute('aria-expanded', x === b && on); x.nextElementSibling.hidden = !(x === b && on); }
+  scrollBy(0, b.getBoundingClientRect().top - y);
+  const lebih = b.nextElementSibling.getBoundingClientRect().bottom + 20 - innerHeight;
+  if (on && lebih > 0) scrollBy({ top: Math.min(lebih, b.getBoundingClientRect().top - 12), behavior: gerak() });
+};
 $('aktif').onclick = e => { const b = e.target.closest('button'); if (b) { tukar({ [b.dataset.a]: KOSONG[b.dataset.a] }); $('bil').focus({ preventScroll: true }); } };
 $('grid').onclick = e => { if (e.target.closest('[data-kosong]')) tukar(KOSONG); };
 $('susun').onchange = () => { susun = $('susun').value; binaSenarai(); };
 [['fKw', 'kw'], ['fJn', 'jn'], ['fBl', 'bl'], ['fPs', 'ps']].forEach(([id, a]) => $(id).onchange = () => tukar(nilai(a, $(id).value)));
-$('bTapis').onclick = () => { tSemuaKw = false; buka($('tapis')); binaTapis(); $('tIsi').scrollTop = 0; };
-$('tIsi').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('lagi' in b.dataset) { tSemuaKw = true; binaTapis(); } else tukar(nilai(b.dataset.a, b.dataset.v)); };
+$('bTapis').onclick = () => { buka($('tapis')); binaTapis(); $('tIsi').scrollTop = 0; };
+$('tIsi').onclick = e => { const b = e.target.closest('button'); if (b) tukar(nilai(b.dataset.a, b.dataset.v)); };
 $('tX').onclick = () => $('tapis').close();
 $('tKosong').onclick = () => tukar({ ...KOSONG, q: F.q });
 $('tTunjuk').onclick = () => { $('tapis').close(); scrollTo(0, 0); };
@@ -516,7 +551,7 @@ $('rumah').addEventListener('click', async e => {
 telefon.addEventListener?.('change', () => { if (D.length) binaSenarai(); });
 
 fetch('rumah.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => {
-  D = j.rows; KW = kiraan('kw'); JN = kiraan('jn');
+  D = j.rows; D.forEach(d => d.tp = [d.ng, d.dr || 'Lain-lain', d.kw].join('/')); KW = kiraan('tp'); JN = kiraan('jn');
   binaUtama(); binaSenarai(); laluan();
 }).catch(() => { $('jumlah').textContent = 'Senarai gagal dimuatkan. Muat semula halaman, atau WhatsApp 019-470 0895.'; document.querySelectorAll('.sek,.sen,.cari').forEach(e => e.hidden = true); });
 }
