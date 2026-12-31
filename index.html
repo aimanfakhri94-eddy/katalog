@@ -8,11 +8,13 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Rumah untuk dijual">
 <meta property="og:description" content="Pilihan rumah dan tanah untuk dijual sekitar Perak dan utara. Klik untuk lihat gambar dan detail.">
-<meta property="og:image" content="https://aimanfakhri94-eddy.github.io/katalog/thumb.jpg">
-<meta property="og:url" content="https://aimanfakhri94-eddy.github.io/katalog/">
+<meta property="og:image" content="https://aimanfakhri-property.netlify.app/thumb.jpg">
+<meta property="og:url" content="https://aimanfakhri-property.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://aimanfakhri94-eddy.github.io/katalog/">
+<link rel="canonical" href="https://aimanfakhri-property.netlify.app/">
 <script>
+// pautan GitHub lama: terus ke laman baru, rumah yang sama
+if (location.hostname.endsWith('.github.io')) location.replace('https://aimanfakhri-property.netlify.app/' + location.hash);
 // Pelan percuma Netlify tunjuk lencana di bucu kanan bawah: beri ruang supaya butang WhatsApp tidak tertutup
 addEventListener('DOMContentLoaded', () => {
   const ada = () => document.getElementById('nl-badge-frame') && !document.documentElement.classList.add('lencana');
@@ -102,7 +104,7 @@ body[data-v=utama]{overflow-anchor:none}
 @media(prefers-reduced-motion:reduce){.kb .i{transition:none}}
 .tanya{margin-top:36px;padding:28px 22px 22px;border-radius:26px;background:var(--pan)}
 .tanya h2{font-size:24px;line-height:29px}.tanya p{margin:6px 0 20px;color:var(--mut)}
-.tanya .pill{width:100%}
+.tanya .pill{width:100%;padding:0 12px}@media(max-width:359px){.tanya .pill{font-size:15px;gap:7px}}
 footer.w{padding-top:32px;padding-bottom:32px}
 footer{font-size:13px;line-height:19px;color:var(--mut)}
 
@@ -133,6 +135,8 @@ footer{font-size:13px;line-height:19px;color:var(--mut)}
 .grid .rm{font-size:28px}
 .tiada{grid-column:1/-1;padding:36px 22px;border-radius:26px;background:var(--pan);text-align:center}
 .tiada p{color:var(--mut);margin:6px 0 18px}
+#nanti{padding-top:28px}
+@media(max-width:819px){.nanti .sek.utama{display:none}}
 
 /* Detail */
 #rumah{display:none}
@@ -326,6 +330,8 @@ body[data-v=rumah] #rumah{display:block}
 
   <div class="w fon psb"><div class="seg" id="psb" role="group" aria-label="Projek baru atau subsale"><button type="button" data-ps="" aria-pressed="true">Semua</button><button type="button" data-ps="Projek" aria-pressed="false">Projek baru</button><button type="button" data-ps="Subsale" aria-pressed="false">Subsale</button></div></div>
 
+  <div class="w utama fon" id="nanti" hidden></div>
+
   <section class="sek w utama fon">
     <div class="kep"><h2>Baru masuk</h2><div style="display:flex;gap:14px;align-items:center"><span class="nav"><button type="button" data-g="-1" aria-label="Sebelum"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-g="1" aria-label="Seterusnya"><svg class="i"><use href="#i-right"/></svg></button></span><button type="button" class="lk" id="semua">Lihat semua</button></div></div>
     <div class="jalur" id="baru"></div>
@@ -421,15 +427,17 @@ const kad = d => { const [s] = saiz(d.tn || d.bn);
   <div class="fk">${d.bl ? `<span>${ic('bed')}${esc(d.bl)}<span class="sr">bilik tidur</span></span>` : ''}${d.ba ? `<span>${ic('bath')}${esc(d.ba)}<span class="sr">bilik air</span></span>` : ''}${s ? `<span>${ic('area')}${esc(s)}<span class="sr">${d.tn ? 'saiz tanah' : 'saiz binaan'}</span></span>` : ''}</div></a>`; };
 
 // ---------- laman utama & senarai ----------
+const NANTI = `<div class="tiada"><h3>Projek baru sedang disediakan</h3><p>Sementara itu, tengok rumah yang ada atau WhatsApp untuk bertanya.</p><button type="button" class="pill dk" data-kosong>Tunjuk semua rumah</button></div>`;
 const chip = (a, v, t, on, x) => `<button type="button" class="chip" data-a="${a}" data-v="${esc(v)}" ${x ? `aria-label="Buang tapisan ${esc(t)}"` : `aria-pressed="${on}"`}>${esc(t)}${x ? ic('x') : ''}</button>`;
 const pilih = (el, nama, L, v) => { el.innerHTML = `<option value="">${nama}</option>` + L.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join(''); el.value = v || ''; el.parentNode.classList.toggle('on', !!v); };
-let duaPs = true; // ada kedua-dua projek baru dan subsale
+const tiadaPs = ps => ps === 'Projek' && !D.some(d => d.ps === ps); // projek baru belum dimasukkan
 let psU = null; // pilihan projek/subsale yang sedang ditunjuk di laman utama (telefon sahaja)
 const pilihPs = () => telefon.matches ? F.ps : '';
 const segar = () => { if (psU !== pilihPs()) binaUtama(); };
 function binaUtama() {
   psU = pilihPs(); const A = psU ? tapisan({ ...KOSONG, ps: psU }) : D;
-  $('jumlah').textContent = `${A.length} ${psU === 'Projek' ? 'pilihan projek baru' : psU ? 'rumah dan tanah subsale' : 'rumah dan tanah'}, kebanyakannya di Perak dan utara.`;
+  const nanti = tiadaPs(psU); document.body.classList.toggle('nanti', nanti); $('nanti').hidden = !nanti; $('nanti').innerHTML = nanti ? NANTI : '';
+  $('jumlah').textContent = nanti ? 'Belum ada pilihan projek baru.' : `${A.length} ${psU === 'Projek' ? 'pilihan projek baru' : psU ? 'rumah dan tanah subsale' : 'rumah dan tanah'}, kebanyakannya di Perak dan utara.`;
   $('baru').scrollLeft = 0; $('baru').innerHTML = A.filter(d => !sewa(d)).slice(0, 8).map(kad).join(''); muat($('baru'));
   const em = n => `<em>${n}<span class="sr"> pilihan</span></em>`;
   const baris = (k, n, kecil, id, isi) => { const h = hujung(k, A), t = `<span>${esc(nama(k))}${kecil && kecil !== nama(k) ? `<small>${esc(kecil)}</small>` : ''}</span>${em(n)}`;
@@ -442,10 +450,10 @@ function binaSenarai() {
   const L = tapisan(F), H = d => sewa(d) || !d.hg ? null : d.hg;
   if (susun === 'lo') L.sort((a, b) => (H(a) ?? 1e12) - (H(b) ?? 1e12)); else if (susun === 'hi') L.sort((a, b) => (H(b) ?? -1) - (H(a) ?? -1));
   const ada = Object.keys(KOSONG).some(k => F[k] !== KOSONG[k]);
-  $('bil').textContent = !ada && !telefon.matches ? 'Semua rumah' : `${L.length} ${sebut(L)}`;
+  $('bil').textContent = tiadaPs(F.ps) ? 'Projek baru' : !ada && !telefon.matches ? 'Semua rumah' : `${L.length} ${sebut(L)}`;
   $('aktif').innerHTML = [F.kw && ['kw', namaTempat(F.kw)], F.b >= 0 && ['b', namaBajet(F.b)], F.jn && ['jn', jenis(F.jn)], F.bl && ['bl', F.bl + ' bilik ke atas'], F.ps && !telefon.matches && ['ps', F.ps === 'Projek' ? 'Projek baru' : 'Subsale']].filter(Boolean).map(([a, t]) => chip(a, '', t, false, true)).join('');
   $('aktif').hidden = !$('aktif').innerHTML;
-  $('grid').innerHTML = L.length ? L.map(kad).join('') : `<div class="tiada"><h3>Tiada rumah yang sepadan</h3><p>Cuba buang satu tapisan, atau tanya terus. Mungkin ada yang belum disenaraikan.</p><button type="button" class="pill dk" data-kosong>Kosongkan tapisan</button></div>`;
+  $('grid').innerHTML = L.length ? L.map(kad).join('') : tiadaPs(F.ps) ? NANTI : `<div class="tiada"><h3>Tiada rumah yang sepadan</h3><p>Cuba buang satu tapisan, atau tanya terus. Mungkin ada yang belum disenaraikan.</p><button type="button" class="pill dk" data-kosong>Kosongkan tapisan</button></div>`;
   muat($('grid'));
   $('bajet').innerHTML = BAJET.map((b, i) => { const n = tapisan({ ...F, b: i }).length; return `<button type="button" data-b="${i}" aria-pressed="${F.b === i}"${n || F.b === i ? '' : ' disabled'}><b>${b[0]}<br> ${b[1]}</b><span>${n ? n + ' pilihan' : 'Tiada pilihan'}</span></button>`; }).join('');
   pilih($('fKw'), 'Kawasan', [...(F.kw && bhg(F.kw).length < 3 ? [[F.kw, namaTempat(F.kw)]] : []), ...KW.map(([k, n]) => [k, `${nama(k) === 'Lain-lain' ? namaTempat(k) : nama(k)} (${n})`])], F.kw); pilih($('fJn'), 'Jenis', JN.map(([k, n]) => [k, `${jenis(k)} (${n})`]), F.jn);
@@ -463,7 +471,7 @@ function binaTapis() {
   $('tIsi').innerHTML = g('Harga', `<div class="bg">${chip('b', -1, 'Semua', F.b < 0)}${BAJET.map((_, i) => chip('b', i, namaBajet(i), F.b === i)).join('')}</div>`) +
     g('Kawasan', lapis('', '', 'Semua') + (ng ? lapis('Daerah di ' + nama(ng), ng, 'Semua daerah') : '') + (dr ? lapis('Kawasan di ' + nama(dr), ng + '/' + dr, 'Semua kawasan') : '')) +
     g('Jenis', `<div class="bg">${chip('jn', '', 'Semua', !F.jn)}${JN.map(([k]) => chip('jn', k, jenis(k), F.jn === k)).join('')}</div>`) +
-    g('Bilik tidur', seg('bl', [[0, 'Semua'], [2, '2+'], [3, '3+'], [4, '4+']], F.bl)) + (duaPs ? g('Projek baru atau subsale', seg('ps', [['', 'Semua'], ['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps)) : '');
+    g('Bilik tidur', seg('bl', [[0, 'Semua'], [2, '2+'], [3, '3+'], [4, '4+']], F.bl)) + g('Projek baru atau subsale', seg('ps', [['', 'Semua'], ['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps));
   const L = tapisan(F), s = sebut(L); $('tTunjuk').textContent = L.length ? `Tunjuk ${L.length} ${s.includes(' ') ? 'pilihan' : s}` : 'Tiada yang sepadan';
   if (fokus?.a) [...$('tIsi').querySelectorAll('[data-a]')].find(e => e.dataset.a === fokus.a && e.dataset.v === fokus.v && e.textContent === teks)?.focus({ preventScroll: true });
 }
@@ -557,6 +565,7 @@ $('kaw').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 };
 $('aktif').onclick = e => { const b = e.target.closest('button'); if (b) { tukar({ [b.dataset.a]: KOSONG[b.dataset.a] }); $('bil').focus({ preventScroll: true }); } };
 $('grid').onclick = e => { if (e.target.closest('[data-kosong]')) tukar(KOSONG); };
+$('nanti').onclick = e => { if (e.target.closest('[data-kosong]')) { tukar(KOSONG); segar(); $('psb').children[0].focus({ preventScroll: true }); } };
 $('susun').onchange = () => { susun = $('susun').value; binaSenarai(); };
 [['fKw', 'kw'], ['fJn', 'jn'], ['fBl', 'bl'], ['fPs', 'ps']].forEach(([id, a]) => $(id).onchange = () => tukar(nilai(a, $(id).value)));
 $('bTapis').onclick = () => { buka($('tapis')); binaTapis(); $('tIsi').scrollTop = 0; };
@@ -577,7 +586,6 @@ telefon.addEventListener?.('change', () => { if (D.length) { binaSenarai(); sega
 
 fetch('rumah.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => {
   D = j.rows; D.forEach(d => d.tp = [d.ng, d.dr || 'Lain-lain', d.kw].join('/')); KW = kiraan('tp'); JN = kiraan('jn');
-  duaPs = new Set(D.map(d => d.ps === 'Projek')).size > 1; $('psb').parentElement.hidden = $('fPs').parentElement.hidden = !duaPs; // satu jenis sahaja: tiada apa untuk dipilih
   binaUtama(); binaSenarai(); laluan();
 }).catch(() => { $('jumlah').textContent = 'Senarai gagal dimuatkan. Muat semula halaman, atau WhatsApp 019-470 0895.'; document.querySelectorAll('.sek,.sen,.cari,.psb').forEach(e => e.hidden = true); });
 }
