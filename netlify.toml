@@ -1,0 +1,6 @@
+# Laman statik: tiada langkah bina. Setiap push ke main terus naik ke Netlify.
+[build]
+  publish = "."
+  # Setiap deploy guna 15 kredit (had percuma 300 sebulan), jadi langkau jika hanya folder post/ berubah.
+  # Pada deploy pertama CACHED_COMMIT_REF sama dengan COMMIT_REF: jangan langkau.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- index.html rumah.json thumb.jpg p c netlify.toml"
