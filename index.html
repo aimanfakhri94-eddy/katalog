@@ -425,6 +425,7 @@ const kad = d => { const [s] = saiz(d.tn || d.bn);
 // ---------- laman utama & senarai ----------
 const chip = (a, v, t, on, x) => `<button type="button" class="chip" data-a="${a}" data-v="${esc(v)}" ${x ? `aria-label="Buang tapisan ${esc(t)}"` : `aria-pressed="${on}"`}>${esc(t)}${x ? ic('x') : ''}</button>`;
 const pilih = (el, nama, L, v) => { el.innerHTML = `<option value="">${nama}</option>` + L.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join(''); el.value = v || ''; el.parentNode.classList.toggle('on', !!v); };
+let duaPs = true; // ada kedua-dua projek baru dan subsale
 let psU = null; // pilihan projek/subsale yang sedang ditunjuk di laman utama (telefon sahaja)
 const pilihPs = () => telefon.matches ? F.ps : '';
 const segar = () => { if (psU !== pilihPs()) binaUtama(); };
@@ -464,7 +465,7 @@ function binaTapis() {
   $('tIsi').innerHTML = g('Harga', `<div class="bg">${chip('b', -1, 'Semua', F.b < 0)}${BAJET.map((_, i) => chip('b', i, namaBajet(i), F.b === i)).join('')}</div>`) +
     g('Kawasan', lapis('', '', 'Semua') + (ng ? lapis('Daerah di ' + nama(ng), ng, 'Semua daerah') : '') + (dr ? lapis('Kawasan di ' + nama(dr), ng + '/' + dr, 'Semua kawasan') : '')) +
     g('Jenis', `<div class="bg">${chip('jn', '', 'Semua', !F.jn)}${JN.map(([k]) => chip('jn', k, jenis(k), F.jn === k)).join('')}</div>`) +
-    g('Bilik tidur', seg('bl', [[0, 'Semua'], [2, '2+'], [3, '3+'], [4, '4+']], F.bl)) + g('Projek baru atau subsale', seg('ps', [['', 'Semua'], ['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps));
+    g('Bilik tidur', seg('bl', [[0, 'Semua'], [2, '2+'], [3, '3+'], [4, '4+']], F.bl)) + (duaPs ? g('Projek baru atau subsale', seg('ps', [['', 'Semua'], ['Projek', 'Projek baru'], ['Subsale', 'Subsale']], F.ps)) : '');
   const L = tapisan(F), s = sebut(L); $('tTunjuk').textContent = L.length ? `Tunjuk ${L.length} ${s.includes(' ') ? 'pilihan' : s}` : 'Tiada yang sepadan';
   if (fokus?.a) [...$('tIsi').querySelectorAll('[data-a]')].find(e => e.dataset.a === fokus.a && e.dataset.v === fokus.v && e.textContent === teks)?.focus({ preventScroll: true });
 }
@@ -578,6 +579,7 @@ telefon.addEventListener?.('change', () => { if (D.length) { binaSenarai(); sega
 
 fetch('rumah.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => {
   D = j.rows; D.forEach(d => d.tp = [d.ng, d.dr || 'Lain-lain', d.kw].join('/')); KW = kiraan('tp'); JN = kiraan('jn');
+  duaPs = new Set(D.map(d => d.ps === 'Projek')).size > 1; $('psb').parentElement.hidden = $('fPs').parentElement.hidden = !duaPs; // satu jenis sahaja: tiada apa untuk dipilih
   binaUtama(); binaSenarai(); laluan();
 }).catch(() => { $('jumlah').textContent = 'Senarai gagal dimuatkan. Muat semula halaman, atau WhatsApp 019-470 0895.'; document.querySelectorAll('.sek,.sen,.cari,.psb').forEach(e => e.hidden = true); });
 }
